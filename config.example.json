@@ -45,7 +45,7 @@
         "parallelSearching": true,
         "clusterSearch": true,
         "useAccountLocale": true,
-        "queryEngines": ["google", "local", "wikipedia", "rss.googleNews"],
+        "queryEngines": ["wikipedia", "hackernews", "rss.googleTrends.us", "rss.googleTrends.gb"],
         "searchResultVisitTime": "10sec",
         "searchDelay": {
             "min": "30sec",
