@@ -26,7 +26,8 @@ export class VisualSearchClient {
     async acquire(imageUrl?: string): Promise<VisualSearchCandidate | null> {
         try {
             const seed = imageUrl ?? (await this.getSeedUrls())[0] ?? STATIC_SEED_URL
-            const url = new URL('/images/kblob', URLs.bing.origin)
+            const bingOrigin = this.client.origin
+            const url = new URL('/images/kblob', bingOrigin)
             url.search = new URLSearchParams({
                 iss: 'sbi',
                 form: 'SBIHMP',
@@ -45,8 +46,8 @@ export class VisualSearchClient {
                 headers: {
                     Accept: 'application/json',
                     'Content-Type': encoded.headers.get('content-type')!,
-                    Origin: URLs.bing.origin,
-                    Referer: URLs.bing.images
+                    Origin: bingOrigin,
+                    Referer: `${bingOrigin}/images`
                 },
                 data: new Uint8Array(await encoded.arrayBuffer()),
                 retries: 0
@@ -63,7 +64,7 @@ export class VisualSearchClient {
 
             const candidate = parseVisualSearchCandidate(redirectUrl)
             if (!candidate) {
-                const redirect = new URL(redirectUrl, URLs.bing.origin)
+                const redirect = new URL(redirectUrl, bingOrigin)
                 this.bot.logger.warn(
                     this.bot.isMobile,
                     'VISUAL-SEARCH-BCID',
@@ -112,7 +113,7 @@ export class VisualSearchClient {
             const seeds = images.flatMap(image => {
                 if (typeof image?.url !== 'string' || !image.url) return []
                 try {
-                    const seed = new URL(image.url, URLs.bing.origin)
+                    const seed = new URL(image.url, this.client.origin)
                     return seed.protocol === 'https:' ? [seed.toString()] : []
                 } catch {
                     return []

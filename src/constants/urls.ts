@@ -72,3 +72,28 @@ export const URLs = {
 } as const
 
 export const REWARDS_BASE_URL = URLs.rewards.origin
+
+const BING_HOSTS = new Set(['www.bing.com', 'cn.bing.com', 'bing.com'])
+
+export function isBingHost(hostname: string): boolean {
+    return BING_HOSTS.has(hostname.toLowerCase())
+}
+
+export function isBingOrigin(input: string | URL): boolean {
+    try {
+        const url = input instanceof URL ? input : new URL(input)
+        return url.protocol === 'https:' && isBingHost(url.hostname)
+    } catch {
+        return false
+    }
+}
+
+export function isSameOrBingOrigin(a: string | URL, b: string | URL): boolean {
+    try {
+        const originA = (a instanceof URL ? a : new URL(a)).origin
+        const originB = (b instanceof URL ? b : new URL(b)).origin
+        return originA === originB || (isBingOrigin(originA) && isBingOrigin(originB))
+    } catch {
+        return false
+    }
+}

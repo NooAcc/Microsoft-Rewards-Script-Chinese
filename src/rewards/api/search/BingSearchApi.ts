@@ -67,18 +67,20 @@ export class BingSearchApi {
         if (options.cg) params.set('cg', options.cg)
         if (options.bcid) params.set('bcid', options.bcid)
 
-        const reportUrl = `${URLs.bing.origin}/rewardsapp/reportActivity?${params.toString()}`
+        const serpUrl = searchResponse.url
+        const serpOrigin = new URL(serpUrl).origin
+        const reportUrl = `${serpOrigin}/rewardsapp/reportActivity?${params.toString()}`
         const reportResponse = await this.client.request<string>({
             url: reportUrl,
             method: 'POST',
             headers: {
                 Accept: '*/*',
                 'Content-Type': 'application/x-www-form-urlencoded',
-                Referer: searchUrl,
-                Origin: URLs.bing.origin,
+                Referer: serpUrl,
+                Origin: serpOrigin,
                 'X-Requested-With': 'XMLHttpRequest'
             },
-            data: new URLSearchParams({ url: searchUrl, V: 'web' }).toString(),
+            data: new URLSearchParams({ url: serpUrl, V: 'web' }).toString(),
             responseType: 'text',
             retries: 0
         })

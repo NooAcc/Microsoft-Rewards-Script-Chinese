@@ -14,6 +14,7 @@ import HttpClient from '../network/HttpClient'
 import { sendNotifications } from '../logging/Notifications'
 import { flushRunResources } from './ProcessLifecycle'
 import { logExecutionMode } from './ExecutionModeLog'
+import { isBingHost } from '../constants/urls'
 import { AccountRunner } from './AccountRunner'
 
 export class RunCoordinator {
@@ -253,9 +254,9 @@ export class RunCoordinator {
                         onError: (error, request) => {
                             const host = new URL(request.url!).hostname
                             if (
+                                !isBingHost(host) &&
                                 ![
                                     'rewards.bing.com',
-                                    'www.bing.com',
                                     'prod.rewardsplatform.microsoft.com',
                                     'login.live.com',
                                     'login.microsoftonline.com'

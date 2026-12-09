@@ -3,7 +3,7 @@ import type { BotContext } from '../../../core/BotContext'
 import type { BasePromotion } from '../../types/RewardsState'
 import type { RawPromotion } from '../../shared/Promotion'
 import type { RewardsFlyoutData } from '../../shared/data/FlyoutTypes'
-import { URLs } from '../../../constants/urls'
+import { isBingOrigin, URLs } from '../../../constants/urls'
 import { extractFlyoutViewModel } from '../../browser/parsers/FlyoutPageParser'
 import { mergeRequestHeaders } from '../../../network/HttpClient'
 import { localeRequestHeaders } from '../../../network/RequestHeaders'
@@ -55,16 +55,18 @@ export class FlyoutActivityReport {
             return null
         }
 
+        const flyoutOrigin = isBingOrigin(page.url) ? new URL(page.url).origin : URLs.bing.origin
+        const flyoutReferer = isBingOrigin(page.url) ? page.url : URLs.bing.rewardsFlyoutPage
         const response = await this.bot.sessionState.browserRequest<unknown>({
-            url: URLs.bing.rewardsFlyoutReportActivity,
+            url: `${flyoutOrigin}/msrewards/api/v1/reportactivity`,
             method: 'POST',
             headers: mergeRequestHeaders(
                 {
                     ...locale,
                     Accept: '*/*',
                     'Content-Type': 'application/json',
-                    Origin: URLs.bing.origin,
-                    Referer: URLs.bing.rewardsFlyoutPage
+                    Origin: flyoutOrigin,
+                    Referer: flyoutReferer
                 },
                 identity
             ),

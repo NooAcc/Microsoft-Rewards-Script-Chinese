@@ -4,7 +4,7 @@ import type { BrowserContext, Page, Request, Response } from 'patchright'
 import type { BotContext } from '../core/BotContext'
 import { sanitizeForBrowserFetch } from '../network/RequestHeaders'
 import { mergeRequestHeaders } from '../network/HttpClient'
-import { URLs } from '../constants/urls'
+import { isBingOrigin, isSameOrBingOrigin, URLs } from '../constants/urls'
 import { BrowserTaskPage } from './BrowserTaskPage'
 import { browserTimeout } from './BrowserTiming'
 import { createRewardsTaskContext, findRewardsPage, synchronizeRewardsCookies } from './RewardsBrowserContext'
@@ -66,7 +66,7 @@ export class BrowserRequestClient {
         let fetchPage: Page | null
         if (ownership === 'own' && activePage) {
             try {
-                if (new URL(activePage.url()).origin !== targetOrigin) {
+                if (!isSameOrBingOrigin(activePage.url(), targetOrigin)) {
                     await activePage.goto(config.url, {
                         waitUntil: 'domcontentloaded',
                         timeout: browserTimeout(this.bot, 'navigation')
@@ -151,10 +151,20 @@ export class BrowserRequestClient {
         if (signal.aborted) abort()
         let networkError: string | undefined
         let redirect: string | undefined
+        let effectiveUrl = config.url
+        try {
+            const pageOrigin = new URL(fetchPage.url()).origin
+            const target = new URL(config.url)
+            if (pageOrigin !== target.origin && isBingOrigin(pageOrigin) && isBingOrigin(target)) {
+                effectiveUrl = `${pageOrigin}${target.pathname}${target.search}${target.hash}`
+            }
+        } catch {
+            // Ignore
+        }
         const belongsToFetch = (request: Request): boolean => {
             let initial = request
             while (initial.redirectedFrom()) initial = initial.redirectedFrom()!
-            return initial.url() === config.url && initial.method() === config.method
+            return initial.url() === effectiveUrl && initial.method() === config.method
         }
         const onFailed = (request: Request) => {
             if (belongsToFetch(request)) networkError = request.failure()?.errorText
@@ -173,7 +183,7 @@ export class BrowserRequestClient {
         fetchPage.on('requestfailed', onFailed)
         fetchPage.on('response', onResponse)
         const evalPayload = {
-            url: config.url,
+            url: effectiveUrl,
             method: config.method,
             timeout: config.timeout ?? browserTimeout(this.bot),
             maxResponseBytes: config.maxResponseBytes ?? 16 * 1024 * 1024,
@@ -353,7 +363,7 @@ export class BrowserRequestClient {
                     ? findRewardsPage(context)
                     : context
                           .pages()
-                          .find(page => isPageAvailableForRequest(page) && new URL(page.url()).origin === origin)
+                          .find(page => isPageAvailableForRequest(page) && isSameOrBingOrigin(page.url(), origin))
             if (existing) return existing
         }
 
@@ -362,7 +372,7 @@ export class BrowserRequestClient {
             const cached = pages.get(origin)
             if (cached) {
                 try {
-                    if (!background && isPageAvailableForRequest(cached) && new URL(cached.url()).origin === origin)
+                    if (!background && isPageAvailableForRequest(cached) && isSameOrBingOrigin(cached.url(), origin))
                         return cached
                 } catch {
                     // Ignore
@@ -410,7 +420,7 @@ export class BrowserRequestClient {
 
                 let landed = false
                 try {
-                    landed = navigated && new URL(page.url()).origin === origin
+                    landed = navigated && isSameOrBingOrigin(page.url(), origin)
                 } catch {
                     landed = false
                 }

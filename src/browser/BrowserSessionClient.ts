@@ -1,5 +1,6 @@
 import type { Cookie, Page } from 'patchright'
 
+import { isSameOrBingOrigin } from '../constants/urls'
 import type { BotContext } from '../core/BotContext'
 import { buildCookieHeader, filterCookiesForUrl, mergeSetCookies } from '../network/CookieUtils'
 import type { HttpRequestConfig, HttpResponse } from '../network/HttpClient'
@@ -51,7 +52,7 @@ function autoSubmitForm(html: unknown, pageUrl: string, relyingParty: string): {
     if (!formMatch || !formTag || !rawAction || (attribute(formTag, 'method') ?? 'get').toLowerCase() !== 'post')
         return null
     const action = new URL(rawAction, pageUrl)
-    if (action.origin !== relyingParty) return null
+    if (!isSameOrBingOrigin(action.origin, relyingParty)) return null
     const body = new URLSearchParams()
     const formEnd = html.indexOf('</form>', formMatch.index)
     const formHtml = html.slice(formMatch.index, formEnd < 0 ? undefined : formEnd)
